@@ -43,7 +43,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Cache-bust marker — bump when the compute code or pins change, so old
 # cached results never leak across builds.
-BUILD_REV = "2026-12-23-pe-us-1.768.2"
+BUILD_REV = "2026-12-23-pe-us-1.768.2-packages"
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
