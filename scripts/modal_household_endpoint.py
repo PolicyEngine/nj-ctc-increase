@@ -36,19 +36,19 @@ app = modal.App("nj-ctc-household")
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Matches scripts/modal_pipeline.py (first release containing PR #8971).
-POLICYENGINE_US_PIN = "policyengine-us==1.768.2"
+# modal_household_requirements.txt pins every package the image installs. Its
+# policyengine-us is the one in scripts/modal_pipeline.py (first release
+# containing PR #8971). PyPI no longer lists that version, so the file names
+# the address of its wheel.
 
 # Cache-bust marker — bump when the compute code or pins change, so old
 # cached results never leak across builds.
-BUILD_REV = "2026-07-09-pe-us-1.768.2"
+BUILD_REV = "2026-12-23-pe-us-1.768.2"
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
-        POLICYENGINE_US_PIN,
-        "numpy>=1.24.0",
-        "fastapi",
+    .pip_install_from_requirements(
+        str(Path(__file__).with_name("modal_household_requirements.txt"))
     )
     # NJ_CTC_REPO_ROOT points nj_credit_calc.reforms at the mounted
     # counterfactual JSON (the package itself mounts under /root, away

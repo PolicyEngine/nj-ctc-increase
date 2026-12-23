@@ -16,6 +16,18 @@ jobs:
       - name: Run pytest
         run: uv run --with fastapi python -m pytest
 
+  household-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install what the household server runs
+        run: pip install -r scripts/modal_household_requirements.txt modal==1.6.4
+      - name: Run pytest
+        run: python -m pytest
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

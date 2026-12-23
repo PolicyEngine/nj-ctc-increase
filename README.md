@@ -55,8 +55,9 @@ suites plus lint and a production build on every PR.
 ## Refreshing data
 
 policyengine-us is pinned to 1.768.2 (the first release containing
-PR #8971) in `pyproject.toml` and the Modal images
-(`POLICYENGINE_US_PIN`). To refresh after a pin bump:
+PR #8971) in `pyproject.toml`, the Modal pipelines
+(`POLICYENGINE_US_PIN`) and the household calculator
+(`scripts/modal_household_requirements.txt`). To refresh after a pin bump:
 
 1. `make pipeline` — statewide CSVs (Modal)
 2. `make pipeline-districts` — `congressional_districts.csv` (Modal)
