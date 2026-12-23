@@ -16,7 +16,7 @@ build:
 test: test-python test-frontend
 
 test-python:
-	uv run pytest
+	uv run --with fastapi python -m pytest
 
 test-frontend:
 	cd frontend && npm run test
