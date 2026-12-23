@@ -92,24 +92,58 @@ def _cache_put(key: str, value: dict) -> None:
         pass
 
 
+def read_inputs(payload: dict) -> dict:
+    """Return the calculator's inputs, with each number field as a number.
+
+    A field that isn't one raises a ``NumberInputError`` that names it.
+    """
+    import math
+
+    from nj_credit_calc.number_inputs import NumberInputError
+
+    def whole_number(value, field: str) -> int:
+        try:
+            return int(value)
+        except (TypeError, ValueError, OverflowError):
+            raise NumberInputError(f"`{field}` must be a whole number.") from None
+
+    def number(value, field: str) -> float:
+        try:
+            result = float(value)
+        except (TypeError, ValueError, OverflowError):
+            result = math.nan
+        if not math.isfinite(result):
+            raise NumberInputError(f"`{field}` must be a number.")
+        return result
+
+    dependent_ages = payload.get("dependent_ages", [])
+    if not isinstance(dependent_ages, list):
+        raise NumberInputError("`dependent_ages` must be a list.")
+    return {
+        "age_head": whole_number(payload["age_head"], "age_head"),
+        "age_spouse": (
+            whole_number(payload["age_spouse"], "age_spouse")
+            if payload.get("age_spouse") is not None
+            else None
+        ),
+        "dependent_ages": [
+            whole_number(age, "dependent_ages") for age in dependent_ages
+        ],
+        "income": number(payload["income"], "income"),
+        "year": whole_number(payload.get("year", 2026), "year"),
+        "max_earnings": number(
+            payload.get("max_earnings", 100_000), "max_earnings"
+        ),
+        "state_code": payload.get("state_code", "NJ"),
+    }
+
+
 @app.function(image=image, timeout=600, memory=4096)
 def compute_household_sweep(payload: dict) -> dict:
     """Run the prior-law vs enacted-law household sweep on Modal."""
     from nj_credit_calc.household import calculate_household_impact
 
-    result = calculate_household_impact(
-        age_head=int(payload["age_head"]),
-        age_spouse=(
-            int(payload["age_spouse"])
-            if payload.get("age_spouse") is not None
-            else None
-        ),
-        dependent_ages=[int(a) for a in payload.get("dependent_ages", [])],
-        income=float(payload["income"]),
-        year=int(payload.get("year", 2026)),
-        max_earnings=float(payload.get("max_earnings", 100_000)),
-        state_code=payload.get("state_code", "NJ"),
-    )
+    result = calculate_household_impact(**read_inputs(payload))
     _cache_put(_cache_key(payload), result)
     return result
 
@@ -128,6 +162,8 @@ def web():
     from fastapi import FastAPI, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
 
+    from nj_credit_calc.number_inputs import NumberInputError
+
     api = FastAPI()
     api.add_middleware(
         CORSMiddleware,
@@ -140,6 +176,12 @@ def web():
 
     @api.post("/household/start")
     def household_start(payload: dict) -> dict:
+        try:
+            read_inputs(payload)
+        except NumberInputError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        except KeyError:
+            pass  # The job reports a missing field.
         key = _cache_key(payload)
         if _cache_get(key) is not None:
             return {"job_id": f"cache:{key}"}
@@ -166,6 +208,8 @@ def web():
             raise HTTPException(status_code=410, detail="Result expired.")
         except TimeoutError:
             return {"status": "computing"}
+        except NumberInputError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
         except Exception as exc:
             return {"status": "error", "message": str(exc)}
 

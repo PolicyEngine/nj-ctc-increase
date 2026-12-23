@@ -10,6 +10,8 @@ the ``prior_law`` counterfactual (baseline) with plain current law
 from typing import Any, Dict, List, Optional
 import numpy as np
 
+from .number_inputs import read_number_inputs
+
 
 GROUP_UNITS = ["families", "spm_units", "tax_units", "households"]
 
@@ -173,6 +175,9 @@ def calculate_household_impact(
         max_earnings=max_earnings,
         state_code=state_code,
         include_axes=True,
+    )
+    situation = read_number_inputs(
+        situation, Simulation.default_tax_benefit_system_instance
     )
 
     # Baseline = prior law counterfactual. Reform = current law (enacted).
